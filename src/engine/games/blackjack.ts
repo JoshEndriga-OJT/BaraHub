@@ -45,12 +45,12 @@ function advance(s: S, rng: Rng) {
     else if (mine === core) pay = p.bet;
     p.cells += pay;
     const diff = pay - p.bet;
-    note(s, `@${i} ${diff > 0 ? `won ${diff}` : diff < 0 ? `lost ${-diff}` : 'pushed'} (${mine > 21 ? 'Meltdown' : mine}).`);
+    note(s, `@${i} ${diff > 0 ? `won ${diff}` : diff < 0 ? `lost ${-diff}` : 'pushed'} (${mine > 21 ? 'Bust' : mine}).`);
   });
   s.phase = 'end';
   if (s.round >= ROUNDS || s.p.every((p) => p.cells < BETS[0])) {
     const best = Math.max(...s.p.map((p) => p.cells));
-    s.result = { winners: seats(s.p.length).filter((i) => s.p[i].cells === best), text: `Shift over. Top score: ${best} Cells.` };
+    s.result = { winners: seats(s.p.length).filter((i) => s.p[i].cells === best), text: `Game over. Top score: ${best} chips.` };
   }
 }
 
@@ -62,17 +62,17 @@ function startBetting(s: S) {
   s.turn = s.p.findIndex((p) => !p.done);
 }
 
-export const reactor21: Game<S> = {
-  id: 'reactor-21',
-  name: 'Reactor 21',
-  basedOn: 'Blackjack',
-  tagline: 'Charge to 21 without a meltdown.',
+export const blackjack: Game<S> = {
+  id: 'blackjack',
+  name: 'Blackjack',
+  kind: 'Casino',
+  tagline: 'Get close to 21 without going over.',
   min: 1,
   max: 5,
   botDelay: 900,
 
   setup(n, rng) {
-    const s: S = { p: seats(n).map(() => ({ cells: 100, bet: 0, hand: [], done: false })), shoe: shuffle(deck(), rng), core: [], phase: 'bet', turn: 0, round: 0, log: ['Place your Cells.'] };
+    const s: S = { p: seats(n).map(() => ({ cells: 100, bet: 0, hand: [], done: false })), shoe: shuffle(deck(), rng), core: [], phase: 'bet', turn: 0, round: 0, log: ['Place your bets.'] };
     startBetting(s);
     return s;
   },
@@ -86,10 +86,10 @@ export const reactor21: Game<S> = {
     const mine = s.turn === seat && !s.result;
     const actions: ReturnType<Game['view']>['actions'] = [];
     if (s.phase === 'bet' && mine) {
-      for (const b of BETS) if (b <= me.cells) actions.push({ label: `Stake ${b}`, action: { type: 'bet', value: b }, primary: b === 10 });
+      for (const b of BETS) if (b <= me.cells) actions.push({ label: `Bet ${b}`, action: { type: 'bet', value: b }, primary: b === 10 });
     } else if (s.phase === 'play' && mine) {
-      actions.push({ label: 'Charge', action: { type: 'charge' }, primary: true }, { label: 'Lock', action: { type: 'lock' } });
-      if (me.hand.length === 2 && me.cells >= me.bet) actions.push({ label: 'Overdrive (double)', action: { type: 'double' } });
+      actions.push({ label: 'Hit', action: { type: 'hit' }, primary: true }, { label: 'Stand', action: { type: 'stand' } });
+      if (me.hand.length === 2 && me.cells >= me.bet) actions.push({ label: 'Double Down', action: { type: 'double' } });
     } else if (s.phase === 'end' && !s.result) {
       actions.push({ label: 'Next round', action: { type: 'next' }, primary: true });
     }
@@ -98,11 +98,11 @@ export const reactor21: Game<S> = {
       players: s.p.map((p) => ({
         count: p.hand.length,
         cards: p.hand,
-        info: `${p.cells} Cells${p.bet ? ` · stake ${p.bet} · ${total(p.hand) > 21 ? 'Meltdown' : total(p.hand) || ''}` : ''}`,
+        info: `${p.cells} chips${p.bet ? ` · bet ${p.bet} · ${total(p.hand) > 21 ? 'Bust' : total(p.hand) || ''}` : ''}`,
       })),
       hand: me.hand,
-      piles: [{ label: s.core.length ? `Core: ${hidden ? '?' : total(s.core)}` : 'Core', cards: hidden ? s.core.slice(0, 1) : s.core, hidden: hidden ? 1 : 0 }],
-      status: `Round ${s.round}/${ROUNDS}. ` + (s.phase === 'end' ? 'Round complete.' : mine ? (s.phase === 'bet' ? 'Choose your stake.' : `You have ${total(me.hand)}.`) : `Waiting for @${s.turn}.`),
+      piles: [{ label: s.core.length ? `Dealer: ${hidden ? '?' : total(s.core)}` : 'Dealer', cards: hidden ? s.core.slice(0, 1) : s.core, hidden: hidden ? 1 : 0 }],
+      status: `Round ${s.round}/${ROUNDS}. ` + (s.phase === 'end' ? 'Round complete.' : mine ? (s.phase === 'bet' ? 'Place your bet.' : `You have ${total(me.hand)}.`) : `Waiting for @${s.turn}.`),
       actions,
     };
   },
@@ -117,7 +117,7 @@ export const reactor21: Game<S> = {
     if (s.turn !== seat || s.phase === 'end') fail('Not your turn.');
     const p = s.p[seat];
     if (s.phase === 'bet') {
-      if (a.type !== 'bet' || !BETS.includes(a.value!) || a.value! > p.cells) fail('Invalid stake.');
+      if (a.type !== 'bet' || !BETS.includes(a.value!) || a.value! > p.cells) fail('Invalid bet.');
       p.bet = a.value!;
       p.cells -= p.bet;
       const next = s.p.findIndex((q, i) => i > seat && !q.done);
@@ -130,19 +130,19 @@ export const reactor21: Game<S> = {
           q.done = natural(q.hand);
         }
         s.core = [card(s, rng), card(s, rng)];
-        note(s, `Core shows ${cardName(s.core[0])}.`);
+        note(s, `Dealer shows ${cardName(s.core[0])}.`);
         if (natural(s.core)) s.p.forEach((q) => (q.done = true));
         advance(s, rng);
       }
       return;
     }
-    if (a.type === 'charge') {
+    if (a.type === 'hit') {
       p.hand.push(card(s, rng));
       if (total(p.hand) >= 21) p.done = true;
-    } else if (a.type === 'lock') {
+    } else if (a.type === 'stand') {
       p.done = true;
     } else if (a.type === 'double') {
-      if (p.hand.length !== 2 || p.cells < p.bet) fail('You cannot Overdrive now.');
+      if (p.hand.length !== 2 || p.cells < p.bet) fail('You cannot Double Down now.');
       p.cells -= p.bet;
       p.bet *= 2;
       p.hand.push(card(s, rng));
@@ -158,14 +158,14 @@ export const reactor21: Game<S> = {
     const mine = total(p.hand);
     const up = total(s.core.slice(0, 1));
     if (p.hand.length === 2 && p.cells >= p.bet && (mine === 10 || mine === 11) && up < mine) return { type: 'double' };
-    return { type: mine < 12 || (mine < 17 && up >= 7) ? 'charge' : 'lock' };
+    return { type: mine < 12 || (mine < 17 && up >= 7) ? 'hit' : 'stand' };
   },
 
   help: [
-    { title: 'Goal', lines: ['Beat the Core by getting closer to 21 without going over.', '10 rounds. Most Cells wins. Cells are play points only.'] },
+    { title: 'Goal', lines: ['Beat the Dealer by getting closer to 21 without going over.', '10 rounds. Most chips wins. Chips are play money only.'] },
     { title: 'Card values', lines: ['2–10 count as shown. J, Q, K count 10.', 'Ace counts 11, or 1 if 11 would take you over.'] },
-    { title: 'Moves', lines: ['Charge: take a card.', 'Lock: stop.', 'Overdrive: double your stake, take exactly one card.', 'Over 21 is a Meltdown: you lose the stake.'] },
-    { title: 'Payouts', lines: ['Win pays 1:1. A two-card 21 pays 3:2. A tie returns your stake.', 'The Core always charges to 17, then locks. No split or insurance.'] },
-    { title: 'Example', lines: ['You hold K + 6 (16) and the Core shows 10. Charging is risky, but locking on 16 usually loses.'] },
+    { title: 'Moves', lines: ['Hit: take a card.', 'Stand: stop.', 'Double Down: double your bet and take exactly one card.', 'Over 21 is a Bust: you lose the bet.'] },
+    { title: 'Payouts', lines: ['Win pays 1:1. A two-card 21 pays 3:2. A tie returns your bet.', 'The Dealer hits until 17, then stands. No split or insurance.'] },
+    { title: 'Example', lines: ['You have K + 6 (16) and the Dealer shows 10. Hitting is risky, but standing on 16 usually loses.'] },
   ],
 };

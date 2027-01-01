@@ -15,7 +15,7 @@ type S = BaseState & {
 
 const COLORS = ['r', 'y', 'g', 'b'];
 const COLOR_NAME: Record<string, string> = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' };
-const NAME: Record<string, string> = { freeze: 'Freeze', uturn: 'U-Turn', ambush: 'Ambush +2', prism: 'Prism', storm: 'Prism Storm +4' };
+const NAME: Record<string, string> = { skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', wild: 'Wild', wild4: 'Wild Draw 4' };
 const label = (c: Card) => `${COLOR_NAME[c.suit] ?? ''} ${NAME[c.rank] ?? c.rank}`.trim();
 
 function build(): Card[] {
@@ -26,15 +26,15 @@ function build(): Card[] {
   for (const c of COLORS) {
     add(c, '0', 1);
     for (let r = 1; r <= 9; r++) add(c, String(r), 2);
-    for (const r of ['freeze', 'uturn', 'ambush']) add(c, r, 2);
+    for (const r of ['skip', 'reverse', 'draw2']) add(c, r, 2);
   }
-  add('w', 'prism', 4);
-  add('w', 'storm', 4);
+  add('w', 'wild', 4);
+  add('w', 'wild4', 4);
   return cards;
 }
 
 function canPlay(s: S, seat: number, c: Card): boolean {
-  if (c.rank === 'storm') return !s.hands[seat].some((h) => h.suit === s.color);
+  if (c.rank === 'wild4') return !s.hands[seat].some((h) => h.suit === s.color);
   if (c.suit === 'w') return true;
   return c.suit === s.color || c.rank === s.discard[s.discard.length - 1].rank;
 }
@@ -53,11 +53,11 @@ function drawCards(s: S, seat: number, n: number, rng: Rng): Card[] {
   return got;
 }
 
-export const colorRiot: Game<S> = {
-  id: 'color-riot',
-  name: 'Color Riot',
-  basedOn: 'Uno-style',
-  tagline: 'Match colors, spring ambushes, shout first.',
+export const uno: Game<S> = {
+  id: 'uno',
+  name: 'Uno',
+  kind: 'Color matching',
+  tagline: 'Match the color or number. Shout UNO!',
   min: 2,
   max: 4,
   botDelay: 1100,
@@ -83,19 +83,19 @@ export const colorRiot: Game<S> = {
       const hand = s.hands[seat];
       const calls = hand.length === 2 ? [false, true] : [false];
       for (const call of calls) {
-        const prefix = call ? 'Shout "Last one!" + ' : '';
+        const prefix = call ? 'UNO! + ' : '';
         const value = (color: number) => (call ? 10 : 0) + color;
         actions.push({ label: `${prefix}Play`, action: { type: 'play', value: value(0) }, cards: 'one', primary: true });
         if (hand.some((c) => c.suit === 'w')) {
           COLORS.forEach((c, i) =>
-            actions.push({ label: `${prefix}Prism → ${COLOR_NAME[c]}`, action: { type: 'play', value: value(i + 1) }, cards: 'one' }),
+            actions.push({ label: `${prefix}Wild → ${COLOR_NAME[c]}`, action: { type: 'play', value: value(i + 1) }, cards: 'one' }),
           );
         }
       }
       actions.push(s.drawn ? { label: 'Pass', action: { type: 'pass' } } : { label: 'Draw', action: { type: 'draw' } });
     }
     if (s.exposed !== null && s.exposed !== seat && !s.result) {
-      actions.push({ label: 'Catch! (no "Last one!")', action: { type: 'catch' }, primary: true });
+      actions.push({ label: 'Catch! (no UNO)', action: { type: 'catch' }, primary: true });
     }
     return {
       players: s.hands.map((h) => ({ count: h.length })),
@@ -147,11 +147,11 @@ export const colorRiot: Game<S> = {
     if (a.cards!.length !== 1) fail('Play one card at a time.');
     if (s.drawn && card.id !== s.drawn) fail('You may only play the card you just drew.');
     if (!canPlay(s, seat, card)) {
-      fail(card.rank === 'storm' ? 'Prism Storm is only allowed when you have no card of the current color.' : 'Match the color or symbol.');
+      fail(card.rank === 'wild4' ? 'Wild Draw 4 is only allowed when you have no card of the current color.' : 'Match the color or number.');
     }
     const value = a.value ?? 0;
     const chosen = COLORS[(value % 10) - 1];
-    if (card.suit === 'w' && !chosen) fail('Use a "Prism →" button to choose a color.');
+    if (card.suit === 'w' && !chosen) fail('Use a "Wild →" button to choose a color.');
     removeCards(hand, [card]);
     s.discard.push(card);
     s.color = card.suit === 'w' ? chosen : card.suit;
@@ -163,17 +163,17 @@ export const colorRiot: Game<S> = {
       return;
     }
     if (hand.length === 1) {
-      if (value >= 10) note(s, `@${seat}: "Last one!"`);
+      if (value >= 10) note(s, `@${seat}: UNO!`);
       else s.exposed = seat;
     }
     let skip = 1;
-    if (card.rank === 'uturn') {
+    if (card.rank === 'reverse') {
       s.dir = s.dir === 1 ? -1 : 1;
       if (s.hands.length === 2) skip = 2;
     }
-    if (card.rank === 'freeze') skip = 2;
-    if (card.rank === 'ambush' || card.rank === 'storm') {
-      drawCards(s, step(s, seat), card.rank === 'ambush' ? 2 : 4, rng);
+    if (card.rank === 'skip') skip = 2;
+    if (card.rank === 'draw2' || card.rank === 'wild4') {
+      drawCards(s, step(s, seat), card.rank === 'draw2' ? 2 : 4, rng);
       skip = 2;
     }
     s.turn = step(s, seat, skip);
@@ -194,9 +194,9 @@ export const colorRiot: Game<S> = {
 
   help: [
     { title: 'Goal', lines: ['Be the first to empty your hand. Everyone starts with 7 cards.'] },
-    { title: 'Your turn', lines: ['Play a card matching the color or symbol on top.', 'No match, or saving cards? Draw one. You may play it right away or pass.'] },
-    { title: 'Power cards', lines: ['Freeze: next player is skipped.', 'U-Turn: direction flips (acts as Freeze with 2 players).', 'Ambush: next player draws 2 and is skipped.', 'Prism: choose the color.', 'Prism Storm: choose the color, next draws 4. Only if you hold none of the current color.'] },
-    { title: '"Last one!"', lines: ['Going down to one card? Use a Shout button.', 'Forget, and anyone can press Catch! before the next move. You draw 2.'] },
-    { title: 'Example', lines: ['Top card is Red 7. You may play any Red card, any 7, or a Prism.'] },
+    { title: 'Your turn', lines: ['Play a card with the same color, number or symbol as the top card.', 'No match, or saving cards? Draw one. You may play it right away or pass.'] },
+    { title: 'Action cards', lines: ['Skip: the next player misses a turn.', 'Reverse: turns go the other way (works like Skip with 2 players).', 'Draw 2: the next player draws 2 and misses a turn.', 'Wild: pick the color.', 'Wild Draw 4: pick the color, the next player draws 4. Only if you have none of the current color.'] },
+    { title: 'Saying UNO', lines: ['Going down to one card? Use an "UNO! + Play" button.', 'Forget, and anyone can press Catch! before the next move. You draw 2.'] },
+    { title: 'Example', lines: ['Top card is Red 7. You may play any Red card, any 7, or a Wild.'] },
   ],
 };

@@ -1,7 +1,7 @@
 import { Card, Game, BaseState, fail } from '../types';
 import { RANKS, SUITS, cardName, deck, groupBy, note, pickCards, removeCards, seats, shuffle } from '../cards';
 
-type S = BaseState & { hands: Card[][]; turn: number; last: { seat: number; cards: Card[] } | null; camped: number[]; opener: string | null };
+type S = BaseState & { hands: Card[][]; turn: number; last: { seat: number; cards: Card[] } | null; passed: number[]; opener: string | null };
 
 export const power = (c: Card) => RANKS.indexOf(c.rank) * 4 + SUITS.indexOf(c.suit);
 const sortHand = (h: Card[]) => [...h].sort((a, b) => power(a) - power(b));
@@ -70,15 +70,15 @@ export function candidates(hand: Card[]): Card[][] {
 function nextSeat(s: S, from: number): number {
   let seat = from;
   do seat = (seat + 1) % s.hands.length;
-  while (s.camped.includes(seat));
+  while (s.passed.includes(seat));
   return seat;
 }
 
-export const summit: Game<S> = {
-  id: 'summit',
-  name: 'Summit',
-  basedOn: 'Pusoy Dos',
-  tagline: 'Climb higher than the last play.',
+export const pusoyDos: Game<S> = {
+  id: 'pusoy-dos',
+  name: 'Pusoy Dos',
+  kind: 'Shedding',
+  tagline: 'Beat the last play and empty your hand.',
   min: 2,
   max: 4,
   botDelay: 1100,
@@ -87,7 +87,7 @@ export const summit: Game<S> = {
     const cards = shuffle(deck(), rng);
     const hands = seats(n).map(() => cards.splice(-13));
     const lowest = sortHand(hands.flat())[0];
-    return { hands, turn: hands.findIndex((h) => h.some((c) => c.id === lowest.id)), last: null, camped: [], opener: lowest.id, log: [`The holder of ${cardName(lowest)} starts.`] };
+    return { hands, turn: hands.findIndex((h) => h.some((c) => c.id === lowest.id)), last: null, passed: [], opener: lowest.id, log: [`The holder of ${cardName(lowest)} starts.`] };
   },
 
   actors(s) {
@@ -97,12 +97,12 @@ export const summit: Game<S> = {
   view(s, seat) {
     const mine = s.turn === seat && !s.result;
     return {
-      players: s.hands.map((h, i) => ({ count: h.length, info: s.camped.includes(i) ? 'Camping' : undefined })),
+      players: s.hands.map((h, i) => ({ count: h.length, info: s.passed.includes(i) ? 'Passed' : undefined })),
       hand: sortHand(s.hands[seat]),
-      piles: [{ label: s.last ? `Ledge: @${s.last.seat}` : 'New ledge', cards: s.last?.cards ?? [] }],
-      status: !mine ? `@${s.turn} is thinking…` : s.opener ? `Start with a play that includes ${cardName(sortHand(s.hands[seat])[0])}.` : s.last ? 'Climb higher or camp.' : 'You start the ledge.',
+      piles: [{ label: s.last ? `Last play: @${s.last.seat}` : 'New round', cards: s.last?.cards ?? [] }],
+      status: !mine ? `@${s.turn} is thinking…` : s.opener ? `Start with a play that includes ${cardName(sortHand(s.hands[seat])[0])}.` : s.last ? 'Play higher or pass.' : 'You start the round.',
       actions: mine
-        ? [{ label: 'Climb', action: { type: 'play' }, cards: 'some' as const, primary: true }, ...(s.last ? [{ label: 'Camp (pass)', action: { type: 'pass' } }] : [])]
+        ? [{ label: 'Play', action: { type: 'play' }, cards: 'some' as const, primary: true }, ...(s.last ? [{ label: 'Pass', action: { type: 'pass' } }] : [])]
         : [],
     };
   },
@@ -111,13 +111,13 @@ export const summit: Game<S> = {
     if (s.result) fail('The round is over.');
     if (s.turn !== seat) fail('Not your turn.');
     if (a.type === 'pass') {
-      if (!s.last) fail('You must start the ledge.');
-      s.camped.push(seat);
-      note(s, `@${seat} camped.`);
+      if (!s.last) fail('You must start the round.');
+      s.passed.push(seat);
+      note(s, `@${seat} passed.`);
       s.turn = nextSeat(s, seat);
       if (s.turn === s.last!.seat) {
         s.last = null;
-        s.camped = [];
+        s.passed = [];
       }
       return;
     }
@@ -129,9 +129,9 @@ export const summit: Game<S> = {
     removeCards(s.hands[seat], cards);
     s.opener = null;
     s.last = { seat, cards: sortHand(cards) };
-    note(s, `@${seat} climbed with ${s.last.cards.map(cardName).join(' ')}.`);
+    note(s, `@${seat} played ${s.last.cards.map(cardName).join(' ')}.`);
     if (!s.hands[seat].length) {
-      s.result = { winners: [seat], text: `@${seat} reached the Peak!` };
+      s.result = { winners: [seat], text: `@${seat} played all their cards!` };
       return;
     }
     s.turn = nextSeat(s, seat);
@@ -153,10 +153,10 @@ export const summit: Game<S> = {
   },
 
   help: [
-    { title: 'Goal', lines: ['Be first to play all 13 cards and reach the Peak.'] },
-    { title: 'Turns', lines: ['The holder of the lowest card starts and must include it.', 'Beat the ledge with the same number of cards, or camp (pass).', 'Once you camp, you wait until a new ledge starts.'] },
+    { title: 'Goal', lines: ['Be first to play all 13 cards.'] },
+    { title: 'Turns', lines: ['The holder of the lowest card starts and must include it.', 'Beat the last play with the same number of cards, or pass.', 'Once you pass, you wait until a new round starts.'] },
     { title: 'Ranking', lines: ['Ranks low to high: 3 4 5 6 7 8 9 10 J Q K A 2.', 'Suits low to high: ♣ ♠ ♥ ♦.'] },
     { title: 'Plays', lines: ['Single, pair, triple.', 'Five cards, low to high: Straight, Flush, Full House, Four of a Kind + 1, Straight Flush.', 'Straights do not wrap: A-2-3-4-5 is not one.'] },
-    { title: 'Example', lines: ['Ledge is 9♥. You can climb with 9♦ or 10♣, but not a pair.'] },
+    { title: 'Example', lines: ['The last play is 9♥. You can play 9♦ or 10♣, but not a pair.'] },
   ],
 };

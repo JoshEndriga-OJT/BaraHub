@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES, botMove, play, viewFor } from '../src/engine';
-import { classify, beats } from '../src/engine/games/overthrow';
-import { rate } from '../src/engine/games/summit';
-import { deadwood, isMeld } from '../src/engine/games/meldMarket';
-import { total } from '../src/engine/games/reactor21';
+import { classify, beats } from '../src/engine/games/douDizhu';
+import { rate } from '../src/engine/games/pusoyDos';
+import { deadwood, isMeld } from '../src/engine/games/tongits';
+import { total } from '../src/engine/games/blackjack';
 import { seats } from '../src/engine/cards';
+import { best, handName, payouts } from '../src/engine/games/poker';
 
 const seeded = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -22,7 +23,7 @@ describe.each(GAMES)('$name: bot-only matches', (game) => {
       while (!state.result) {
         const move = botMove(game, state, seats(n), rng);
         if (move) state = play(game, state, move.seat, move.action, rng);
-        else state = play(game, state, 0, { type: 'next' }, rng); // Reactor 21 between rounds
+        else state = play(game, state, 0, { type: 'next' }, rng); // between rounds or hands
         if (++steps > 3000) throw new Error(`seed ${seed} did not finish`);
       }
       expect(state.result.winners.length).toBeGreaterThan(0);
@@ -47,23 +48,23 @@ describe('rules', () => {
       expect(JSON.stringify(state)).toBe(before);
     }
   });
-  it('Overthrow combos', () => {
+  it('Dou Dizhu combos', () => {
     expect(classify(c('3C', '4C', '5C', '6C', '7C'))[0].type).toBe('straight');
     expect(classify(c('JC', 'QC', 'KC', 'AC', '2C'))).toEqual([]);
     expect(classify(c('3C', '3S', '3H', '4C', '4S', '4H', '8C', '9C'))[0].type).toBe('airplane+1');
     expect(beats(classify(c('BJ', 'RJ'))[0], classify(c('2C', '2S', '2H', '2D'))[0])).toBe(true);
   });
-  it('Summit five-card ranking', () => {
+  it('Pusoy Dos five-card ranking', () => {
     expect(rate(c('3C', '4S', '5H', '6D', '7C'))![0]).toBe(1);
     expect(rate(c('3C', '5C', '7C', '9C', 'JC'))![0]).toBe(2);
     expect(rate(c('3C', '4S'))).toBeNull();
   });
-  it('Meld Market melds and points', () => {
+  it('Tongits melds and points', () => {
     expect(isMeld(c('AH', '2H', '3H'))).toBe(true);
     expect(isMeld(c('QH', 'KH', 'AH'))).toBe(false);
     expect(deadwood(c('5H', '6H', '7H', 'KC', '2D'))).toBe(12);
   });
-  it('Reactor 21 aces', () => {
+  it('Blackjack aces', () => {
     expect(total(c('AH', 'AS', '9C'))).toBe(21);
     expect(total(c('AH', 'KS', '5C'))).toBe(16);
   });

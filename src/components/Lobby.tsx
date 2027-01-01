@@ -19,7 +19,7 @@ export function Lobby() {
       <header>
         <span className="badge">2.5D player view</span>
         <h1>Bara<span>Hub</span></h1>
-        <p>Eight card games. Play the bots, or share a room code with friends.</p>
+        <p>Seven card games. Play the bots, or share a room code with friends.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -35,7 +35,7 @@ export function Lobby() {
           <li key={g.id} className={`theme-${g.id}`}>
             <HelpButton game={g} />
             <h2>{g.name}</h2>
-            <small>{g.basedOn} · {g.min === g.max ? g.min : `${g.min}–${g.max}`} players</small>
+            <small>{g.kind} · {g.min === g.max ? g.min : `${g.min}–${g.max}`} players</small>
             <p>{g.tagline}</p>
             <div className="actions">
               <Link className="button primary" href={`/play/${g.id}`}>Play bots</Link>

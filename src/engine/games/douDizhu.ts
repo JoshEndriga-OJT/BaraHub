@@ -8,7 +8,7 @@ type S = BaseState & {
   phase: 'bid' | 'play';
   turn: number;
   bid: number;
-  tyrant: number;
+  landlord: number;
   bids: number;
   last: { seat: number; cards: Card[] } | null;
   passes: number;
@@ -33,11 +33,11 @@ export function classify(cards: Card[]): Combo[] {
   const add = (type: string, len: number, key: number) => out.push({ type, len, key });
   const of = (k: number) => vals.filter((v) => counts.get(v) === k);
 
-  if (n === 2 && cards.every((c) => c.suit === 'J')) add('coup', 1, 99);
+  if (n === 2 && cards.every((c) => c.suit === 'J')) add('rocket', 1, 99);
   if (n === 1) add('single', 1, vals[0]);
   if (n === 2 && sizes[0] === 2) add('pair', 1, vals[0]);
   if (n === 3 && sizes[0] === 3) add('triple', 1, vals[0]);
-  if (n === 4 && sizes[0] === 4) add('uprising', 1, vals[0]);
+  if (n === 4 && sizes[0] === 4) add('bomb', 1, vals[0]);
   if (n === 4 && sizes[0] === 3) add('triple+1', 1, of(3)[0]);
   if (n === 5 && sizes[0] === 3 && sizes[1] === 2) add('triple+pair', 1, of(3)[0]);
   if (n >= 5 && sizes[0] === 1 && consecutive(vals)) add('straight', n, vals[0]);
@@ -63,9 +63,9 @@ export function classify(cards: Card[]): Combo[] {
 }
 
 export function beats(a: Combo, b: Combo): boolean {
-  if (a.type === 'coup') return true;
-  if (b.type === 'coup') return false;
-  if (a.type === 'uprising') return b.type !== 'uprising' || a.key > b.key;
+  if (a.type === 'rocket') return true;
+  if (b.type === 'rocket') return false;
+  if (a.type === 'bomb') return b.type !== 'bomb' || a.key > b.key;
   return a.type === b.type && a.len === b.len && a.key > b.key;
 }
 
@@ -120,22 +120,22 @@ function deal(s: S, rng: Rng) {
   s.turn = Math.floor(rng() * 3);
   s.bid = 0;
   s.bids = 0;
-  s.tyrant = -1;
+  s.landlord = -1;
 }
 
-const side = (s: S, seat: number) => (seat === s.tyrant ? 'Tyrant' : 'Rebel');
+const side = (s: S, seat: number) => (seat === s.landlord ? 'Landlord' : 'Farmer');
 
-export const overthrow: Game<S> = {
-  id: 'overthrow',
-  name: 'Overthrow',
-  basedOn: 'Dou Dizhu',
-  tagline: 'Two Rebels against one Tyrant.',
+export const douDizhu: Game<S> = {
+  id: 'dou-dizhu',
+  name: 'Dou Dizhu',
+  kind: 'Landlord',
+  tagline: 'Two Farmers team up against one Landlord.',
   min: 3,
   max: 3,
   botDelay: 1100,
 
   setup(_n, rng) {
-    const s = { phase: 'bid', last: null, passes: 0, boom: 0, log: ['Bid to become the Tyrant.'] } as unknown as S;
+    const s = { phase: 'bid', last: null, passes: 0, boom: 0, log: ['Bid to become the Landlord.'] } as unknown as S;
     deal(s, rng);
     return s;
   },
@@ -158,7 +158,7 @@ export const overthrow: Game<S> = {
       players: s.hands.map((h, i) => ({ count: h.length, info: s.phase === 'bid' ? undefined : side(s, i) })),
       hand: sortHand(s.hands[seat]),
       piles: [
-        { label: s.phase === 'bid' ? 'Tyrant bonus' : 'Bonus cards', cards: s.phase === 'bid' ? [] : s.kitty, hidden: s.phase === 'bid' ? 3 : 0 },
+        { label: s.phase === 'bid' ? 'Landlord cards' : 'Bonus cards', cards: s.phase === 'bid' ? [] : s.kitty, hidden: s.phase === 'bid' ? 3 : 0 },
         { label: s.last ? `@${s.last.seat} played` : 'Table', cards: s.last?.cards ?? [] },
       ],
       status: !mine ? `@${s.turn} is thinking…` : s.phase === 'bid' ? 'Your bid.' : s.last ? 'Beat it or pass.' : 'You lead. Play any combo.',
@@ -175,14 +175,14 @@ export const overthrow: Game<S> = {
       s.bids++;
       if (b) {
         s.bid = b;
-        s.tyrant = seat;
+        s.landlord = seat;
       }
       note(s, `@${seat} ${b ? `bid ${b}` : 'passed'}.`);
       if (b === 3 || (s.bids === 3 && s.bid)) {
         s.phase = 'play';
-        s.turn = s.tyrant;
-        s.hands[s.tyrant].push(...s.kitty);
-        note(s, `@${s.tyrant} is the Tyrant.`);
+        s.turn = s.landlord;
+        s.hands[s.landlord].push(...s.kitty);
+        note(s, `@${s.landlord} is the Landlord.`);
       } else if (s.bids === 3) {
         note(s, 'Everyone passed. Redealing.');
         deal(s, rng);
@@ -208,13 +208,13 @@ export const overthrow: Game<S> = {
     removeCards(s.hands[seat], cards);
     s.last = { seat, cards: sortHand(cards) };
     s.passes = 0;
-    const special = readings.find((r) => r.type === 'uprising' || r.type === 'coup');
+    const special = readings.find((r) => r.type === 'bomb' || r.type === 'rocket');
     if (special) s.boom++;
-    note(s, `@${seat}${special ? (special.type === 'coup' ? ' staged a Coup:' : ' started an Uprising:') : ' played'} ${s.last.cards.map(cardName).join(' ')}.`);
+    note(s, `@${seat}${special ? (special.type === 'rocket' ? ' played a Rocket:' : ' played a Bomb:') : ' played'} ${s.last.cards.map(cardName).join(' ')}.`);
     if (!s.hands[seat].length) {
-      const winners = seats(3).filter((i) => (seat === s.tyrant ? i === seat : i !== s.tyrant));
+      const winners = seats(3).filter((i) => (seat === s.landlord ? i === seat : i !== s.landlord));
       const stakes = s.bid * 2 ** s.boom;
-      s.result = { winners, text: `${seat === s.tyrant ? 'The Tyrant holds power' : 'The Rebels overthrew the Tyrant'}! Stakes ×${stakes}.` };
+      s.result = { winners, text: `${seat === s.landlord ? 'The Landlord wins' : 'The Farmers win'}! Stakes ×${stakes}.` };
       return;
     }
     s.turn = (seat + 1) % 3;
@@ -232,7 +232,7 @@ export const overthrow: Game<S> = {
     const all = candidates(hand).map((cards) => ({ cards, combo: classify(cards)[0] })).filter((m) => m.combo);
     const finisher = all.find((m) => m.cards.length === hand.length && (!s.last || classify(s.last.cards).some((p) => beats(m.combo, p))));
     if (finisher) return ids(finisher.cards);
-    const bomb = (t: string) => t === 'uprising' || t === 'coup';
+    const bomb = (t: string) => t === 'bomb' || t === 'rocket';
     if (!s.last) {
       // Lead the longest combo that sheds the lowest card without wasting high ones.
       const low = sortHand(hand)[0];
@@ -241,7 +241,7 @@ export const overthrow: Game<S> = {
         .sort((a, b) => b.cards.length - a.cards.length)[0];
       return ids(lead?.cards ?? [low]);
     }
-    const partner = seat !== s.tyrant && s.last.seat !== s.tyrant;
+    const partner = seat !== s.landlord && s.last.seat !== s.landlord;
     if (partner) return { type: 'pass' };
     const prev = classify(s.last.cards);
     const winning = all.filter((m) => prev.some((p) => beats(m.combo, p)) && !m.combo.type.startsWith('four'));
@@ -253,12 +253,12 @@ export const overthrow: Game<S> = {
   },
 
   help: [
-    { title: 'Goal', lines: ['One Tyrant plays against two Rebels. Empty your hand first.', 'If either Rebel goes out, both Rebels win.'] },
-    { title: 'Bidding', lines: ['Bid 1–3 or pass. Highest bidder is the Tyrant, gets 3 bonus cards and leads.'] },
+    { title: 'Goal', lines: ['One Landlord plays against two Farmers. Be first to empty your hand.', 'If either Farmer runs out, both Farmers win.'] },
+    { title: 'Bidding', lines: ['Bid 1–3 or pass. The highest bidder is the Landlord, gets 3 bonus cards and leads.'] },
     { title: 'Turns', lines: ['Beat the last play with the same kind and length, or pass.', 'After two passes, the last player leads anything.'] },
     { title: 'Ranking', lines: ['Low to high: 3 4 5 6 7 8 9 10 J Q K A 2, black Joker, red Joker. Suits do not matter.'] },
     { title: 'Combos', lines: ['Single, pair, triple, triple + 1 card or + pair.', 'Straight: 5+ in a row. Pair run: 3+ pairs in a row.', 'Airplane: 2+ triples in a row, alone or with one card or pair each.', 'Four + 2 cards or + 2 pairs.', 'No 2s or Jokers in runs.'] },
-    { title: 'Specials', lines: ['Uprising (four of a kind) beats anything except a higher Uprising or a Coup.', 'Coup (both Jokers) beats everything.', 'Each one doubles the stakes.'] },
-    { title: 'Example', lines: ['Table shows 7 7. You may answer with 9 9, an Uprising or a Coup, but not a single card.'] },
+    { title: 'Specials', lines: ['Bomb (four of a kind) beats anything except a higher Bomb or a Rocket.', 'Rocket (both Jokers) beats everything.', 'Each one doubles the stakes.'] },
+    { title: 'Example', lines: ['Table shows 7 7. You may answer with 9 9, a Bomb or a Rocket, but not a single card.'] },
   ],
 };

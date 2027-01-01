@@ -61,8 +61,8 @@ export function Table({ game, view, you, names, away = [], onAction }: Props) {
   const last = view.log[view.log.length - 1] ?? '';
   const beat = `${view.log.length}|${last}`;
   useEffect(() => {
-    if (/Uprising|Coup/.test(last)) playSound('boom');
-    else if (last.includes('Last one!')) playSound('shout');
+    if (/Bomb|Rocket/.test(last)) playSound('boom');
+    else if (last.includes('UNO!')) playSound('shout');
     const match = last.match(/^@(\d)(?::)? (.+)$/);
     if (!match || Number(match[1]) === you) return;
     setBubble({ seat: Number(match[1]), text: match[2] });
@@ -84,9 +84,9 @@ export function Table({ game, view, you, names, away = [], onAction }: Props) {
     onAction(b.cards ? { ...b.action, cards: selected } : b.action);
     if (b.cards) setSelected([]);
   };
-  // Color choices only appear once a Prism card is picked up.
+  // Color choices only appear once a Wild card is picked up.
   const holdingWild = view.hand.some((c) => c.suit === 'w' && selected.includes(c.id));
-  const actions = view.actions.filter((b) => holdingWild || !b.label.includes('Prism →'));
+  const actions = view.actions.filter((b) => holdingWild || !b.label.includes('Wild →'));
   const others = view.players.map((_, i) => (you + i) % view.players.length).slice(1);
 
   return (

@@ -21,7 +21,7 @@ function fly(el: HTMLElement, from: { x: number; y: number; w: number; h: number
   const lift = Math.min(70, Math.hypot(dx, dy) / 4);
   el.animate(
     [
-      { transform: `translate(${dx}px, ${dy}px) scale(${from.w / to.w || 1})` },
+      { transform: `translate(${dx}px, ${dy}px) scale(${Math.min(from.w / to.w || 1, 1.35)})` },
       { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(1.08)`, offset: 0.5 },
       { transform: 'none' },
     ],
@@ -39,8 +39,9 @@ function ghost(html: string, from: { x: number; y: number; w: number; h: number 
   const node = box.firstElementChild;
   if (!node) return;
   node.removeAttribute('data-card');
-  Object.assign(box.style, { left: `${from.x}px`, top: `${from.y}px` });
   document.body.appendChild(box);
+  // Centre on the start point: `from` can be as wide as the whole table.
+  Object.assign(box.style, { left: `${from.x + from.w / 2 - box.offsetWidth / 2}px`, top: `${from.y + from.h / 2 - box.offsetHeight / 2}px` });
   const dx = to.x + to.w / 2 - (from.x + from.w / 2);
   const dy = to.y + to.h / 2 - (from.y + from.h / 2);
   const run = box.animate(

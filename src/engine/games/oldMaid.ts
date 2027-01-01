@@ -25,14 +25,14 @@ const nextWithCards = (s: S, from: number) => {
 function finishCheck(s: S) {
   const holding = seats(s.hands.length).filter((i) => s.hands[i].length);
   if (holding.length === 1) {
-    s.result = { winners: seats(s.hands.length).filter((i) => i !== holding[0]), text: `@${holding[0]} is stuck with the Hot Potato!` };
+    s.result = { winners: seats(s.hands.length).filter((i) => i !== holding[0]), text: `@${holding[0]} is stuck with the Old Maid!` };
   }
 }
 
-export const hotPotato: Game<S> = {
-  id: 'hot-potato',
-  name: 'Hot Potato',
-  basedOn: 'Old Maid',
+export const oldMaid: Game<S> = {
+  id: 'old-maid',
+  name: 'Old Maid',
+  kind: 'Pairs',
   tagline: "Don't be left holding the lone Queen.",
   min: 2,
   max: 6,
@@ -86,7 +86,7 @@ export const hotPotato: Game<S> = {
   help: [
     { title: 'Goal', lines: ['Get rid of all your cards. One Queen was removed, so one Queen never finds a pair.'] },
     { title: 'Your turn', lines: ['Tap one face-down card from the next player.', 'Matching ranks are tossed automatically.'] },
-    { title: 'Ending', lines: ['Empty hand means you are safe.', 'The last one holding the Hot Potato loses.'] },
+    { title: 'Ending', lines: ['Empty hand means you are safe.', 'The last one holding the lone Queen (the Old Maid) loses.'] },
     { title: 'Example', lines: ['You hold a 4 and grab another 4: both are gone.'] },
   ],
 };

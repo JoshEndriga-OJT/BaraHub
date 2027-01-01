@@ -1,8 +1,8 @@
 # BaraHub
 
-Eight card games. Play against bots, or with friends using a room code.
+Seven card games. Play against bots, or with friends using a room code.
 
-Color Riot, Reactor 21, Overthrow, Meld Market, Summit, Hot Potato, Deep Sea, Blitz.
+Uno, Blackjack, Dou Dizhu, Tongits, Pusoy Dos, Old Maid and Poker (Texas Hold'em).
 
 ## Run locally
 

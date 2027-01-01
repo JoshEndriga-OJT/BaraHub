@@ -92,7 +92,7 @@ export class Room extends Server<Env> {
 
   /**
    * One alarm drives bots, turn timeouts and cleanup. A pending bot move keeps
-   * its due time, so a fast human cannot keep postponing it in real-time games.
+   * its due time, so a fast human cannot keep postponing it.
    */
   private async schedule(leaving?: Connection, stateChanged = false) {
     const d = this.data!;
@@ -110,8 +110,8 @@ export class Room extends Server<Env> {
       const game = getGame(d.gameId)!;
       const bots = this.botSeats(leaving);
       const actors = game.actors(d.state);
-      botWaiting = actors.some((s) => bots.includes(s)) || (d.gameId === 'color-riot' && d.state.exposed !== null && bots.length > 0);
-      humanWaiting = !game.realtime && actors.some((s) => online.has(s));
+      botWaiting = actors.some((s) => bots.includes(s)) || (d.gameId === 'uno' && d.state.exposed !== null && bots.length > 0);
+      humanWaiting = actors.some((s) => online.has(s));
       d.botAt = botWaiting ? (d.botAt ?? now + (game.delay?.(d.state) ?? game.botDelay)) : null;
       d.turnAt = humanWaiting ? (stateChanged || !d.turnAt ? now + TURN_MS : d.turnAt) : null;
     } else d.botAt = d.turnAt = null;

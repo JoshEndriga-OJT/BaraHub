@@ -32,13 +32,11 @@ export type BaseState = { log: string[]; result?: Result };
 export type Game<S extends BaseState = any> = {
   id: string;
   name: string;
-  basedOn: string;
+  kind: string;
   tagline: string;
   min: number;
   max: number;
   botDelay: number;
-  /** Real-time games have no turn timer. */
-  realtime?: boolean;
   /** Overrides botDelay for some positions. */
   delay?(s: S): number;
   setup(players: number, rng: Rng): S;

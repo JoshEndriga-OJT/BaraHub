@@ -1,12 +1,11 @@
 :root { --bg: #0b1120; --panel: #1e293b; --ink: #f8fafc; --muted: #a8b6ca; --accent: #fbbf24; --danger: #fb7185; }
-.theme-default, .theme-overthrow { --felt: #3b1f5e; --light: #5b2e86; }
-.theme-color-riot { --felt: #14532d; --light: #1c7a4e; }
-.theme-reactor-21 { --felt: #134e5a; --light: #1a6b78; }
-.theme-meld-market { --felt: #5c4415; --light: #7d5c1d; }
-.theme-summit { --felt: #1f5138; --light: #2b6e4b; }
-.theme-hot-potato { --felt: #6b1f2a; --light: #8f2c3a; }
-.theme-go-fish { --felt: #0f4c63; --light: #17687f; }
-.theme-speed { --felt: #1c3d75; --light: #2a5499; }
+.theme-default, .theme-dou-dizhu { --felt: #3b1f5e; --light: #5b2e86; }
+.theme-uno { --felt: #14532d; --light: #1c7a4e; }
+.theme-blackjack { --felt: #134e5a; --light: #1a6b78; }
+.theme-tongits { --felt: #5c4415; --light: #7d5c1d; }
+.theme-pusoy-dos { --felt: #1f5138; --light: #2b6e4b; }
+.theme-old-maid { --felt: #6b1f2a; --light: #8f2c3a; }
+.theme-poker { --felt: #1c3d75; --light: #2a5499; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }

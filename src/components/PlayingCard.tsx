@@ -1,9 +1,9 @@
 import type { Card } from '@/engine';
 
 const SYMBOL: Record<string, string> = { C: '♣', S: '♠', H: '♥', D: '♦', J: '★' };
-const RIOT: Record<string, string> = { freeze: '⊘', uturn: '⇄', ambush: '+2', prism: '◆', storm: '+4' };
+const RIOT: Record<string, string> = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: '◆', wild4: '+4' };
 const RIOT_NAME: Record<string, string> = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue', w: 'Wild' };
-const RIOT_RANK: Record<string, string> = { freeze: 'Freeze', uturn: 'U-Turn', ambush: 'Ambush +2', prism: 'Prism', storm: 'Prism Storm +4' };
+const RIOT_RANK: Record<string, string> = { skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', wild: 'Wild', wild4: 'Wild Draw 4' };
 
 export function PlayingCard({ card, selected, onClick }: { card?: Card; selected?: boolean; onClick?: () => void }) {
   if (!card) {
@@ -18,7 +18,7 @@ export function PlayingCard({ card, selected, onClick }: { card?: Card; selected
     <>
       <span className="corner">
         {face}
-        {/* The color initial keeps Color Riot readable for color-blind players. */}
+        {/* The color initial keeps Uno readable for color-blind players. */}
         <i>{riot ? RIOT_NAME[card.suit][0] : SYMBOL[card.suit]}</i>
       </span>
       <span className="pip">{riot ? face : SYMBOL[card.suit]}</span>
