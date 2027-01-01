@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>BaraHub — 2.5D Card Games</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="BaraHub 2.5D Card Table"></canvas>
+
+    <section id="lobby-screen" class="overlay">
+      <div class="lobby-panel">
+        <div class="badge">2.5D PLAYER POV</div>
+        <h1>BaraHub</h1>
+        <p class="tagline">All 8 classic card games from your seat at the table.</p>
+        <div id="lobby-grid"></div>
+      </div>
+    </section>
+
+    <section id="setup-screen" class="overlay modal-bg" hidden>
+      <div class="card-panel">
+        <h2 id="setup-title">Game</h2>
+        <p id="setup-tag" class="tagline"></p>
+        <div class="seat-picker">
+          <span>Players</span>
+          <div id="setup-players" class="seg"></div>
+        </div>
+        <button id="setup-start" type="button" class="btn primary wide">Start Game</button>
+        <button id="setup-help" type="button" class="btn ghost wide">How to Play</button>
+        <button id="setup-back" type="button" class="btn ghost wide">← All Games</button>
+      </div>
+    </section>
+
+    <div id="hud" hidden>
+      <header id="topbar">
+        <button id="btn-menu" type="button" class="icon-btn" title="Menu">☰</button>
+        <span id="game-badge">Uno</span>
+        <span id="status-text">Your turn</span>
+        <div class="spacer"></div>
+        <button id="btn-help" type="button" class="icon-btn" title="How to play">?</button>
+        <button id="btn-mute" type="button" class="icon-btn" title="Mute">🔊</button>
+      </header>
+      <div id="log-feed"></div>
+      <div id="action-bar"></div>
+    </div>
+
+    <div id="help-modal" class="overlay modal-bg" hidden>
+      <div class="card-panel">
+        <h2 id="help-title">Help</h2>
+        <ul id="help-lines"></ul>
+        <div class="row-between">
+          <button id="help-prev" type="button" class="btn ghost">Back</button>
+          <span id="help-page">1 / 1</span>
+          <button id="help-next" type="button" class="btn ghost">Next</button>
+        </div>
+        <button id="help-close" type="button" class="btn primary wide">Close</button>
+      </div>
+    </div>
+
+    <div id="menu-modal" class="overlay modal-bg" hidden>
+      <div class="card-panel">
+        <h2>Menu</h2>
+        <button id="menu-resume" type="button" class="btn primary wide">Continue</button>
+        <button id="menu-restart" type="button" class="btn ghost wide">New Round</button>
+        <button id="menu-lobby" type="button" class="btn ghost wide">All Games</button>
+      </div>
+    </div>
+
+    <div id="result-modal" class="overlay modal-bg" hidden>
+      <div class="card-panel">
+        <h2 id="result-title">You Win!</h2>
+        <p id="result-text"></p>
+        <button id="result-again" type="button" class="btn primary wide">Play Again</button>
+        <button id="result-lobby" type="button" class="btn ghost wide">All Games</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="cards.js"></script>
+  <script src="audio.js"></script>
+  <script src="games-1.js"></script>
+  <script src="games-2.js"></script>
+  <script src="renderer.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
