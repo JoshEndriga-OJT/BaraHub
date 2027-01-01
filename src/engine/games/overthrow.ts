@@ -155,10 +155,10 @@ export const overthrow: Game<S> = {
       if (s.last) actions.push({ label: 'Pass', action: { type: 'pass' } });
     }
     return {
-      players: s.hands.map((h, i) => ({ count: h.length, info: s.tyrant < 0 ? undefined : side(s, i) })),
+      players: s.hands.map((h, i) => ({ count: h.length, info: s.phase === 'bid' ? undefined : side(s, i) })),
       hand: sortHand(s.hands[seat]),
       piles: [
-        { label: s.tyrant < 0 ? 'Tyrant bonus' : 'Bonus cards', cards: s.tyrant < 0 ? [] : s.kitty, hidden: s.tyrant < 0 ? 3 : 0 },
+        { label: s.phase === 'bid' ? 'Tyrant bonus' : 'Bonus cards', cards: s.phase === 'bid' ? [] : s.kitty, hidden: s.phase === 'bid' ? 3 : 0 },
         { label: s.last ? `@${s.last.seat} played` : 'Table', cards: s.last?.cards ?? [] },
       ],
       status: !mine ? `@${s.turn} is thinking…` : s.phase === 'bid' ? 'Your bid.' : s.last ? 'Beat it or pass.' : 'You lead. Play any combo.',
