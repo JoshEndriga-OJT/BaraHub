@@ -17,6 +17,7 @@ export function Lobby() {
   return (
     <main className="lobby">
       <header>
+        <span className="badge">2.5D player view</span>
         <h1>Bara<span>Hub</span></h1>
         <p>Eight card games. Play the bots, or share a room code with friends.</p>
         <form
@@ -31,7 +32,7 @@ export function Lobby() {
       </header>
       <ul className="games">
         {GAMES.map((g) => (
-          <li key={g.id}>
+          <li key={g.id} className={`theme-${g.id}`}>
             <HelpButton game={g} />
             <h2>{g.name}</h2>
             <small>{g.basedOn} · {g.min === g.max ? g.min : `${g.min}–${g.max}`} players</small>

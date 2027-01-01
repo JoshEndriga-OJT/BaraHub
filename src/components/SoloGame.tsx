@@ -55,7 +55,7 @@ export function SoloGame({ gameId }: { gameId: string }) {
   };
 
   return (
-    <main className="play">
+    <main className={`play theme-${game.id}`}>
       <nav>
         <Link href="/">← BaraHub</Link>
         <h1>{game.name}</h1>

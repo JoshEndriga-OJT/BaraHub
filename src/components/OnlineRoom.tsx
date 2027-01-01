@@ -88,7 +88,7 @@ export function OnlineRoom({ code, create }: { code: string; create?: string }) 
   const seats = game && room?.type === 'lobby' ? Math.min(game.max, Math.max(size, room.names.length, game.min)) : 0;
 
   return (
-    <main className="play">
+    <main className={`play theme-${game?.id ?? 'default'}`}>
       <nav>
         <Link href="/">← BaraHub</Link>
         <h1>{game?.name ?? 'Room'} <small>code {code}</small></h1>
